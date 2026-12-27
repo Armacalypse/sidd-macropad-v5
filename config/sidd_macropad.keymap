@@ -1,0 +1,79 @@
+/*
+ * Sidd Macropad: ZMK keymap v3, 2 layers (UNTESTED)
+ * Board: nice!nano v2
+ * Layers (ZMK counts from 0, the LED blinks the layer number as you count it, 1 to 4):
+ *   0 = layer 1  Media controls
+ *   1 = layer 2  Document / comic scrolling (normal scroll)
+ * The mode switch toggles 1 <> 2. See src/layer_blink.c for the LED.
+ *
+ * Key positions follow the Shield Wizard layout, and the wiring it generated:
+ *   position 0 (left)         = mode switch    -> pin D3
+ *   position 1, 2, 3 (row)    = button 1, 2, 3 -> pins D6, D5, D4
+ *   position 4 (lower centre) = dial press     -> pin D2
+ *   dial A / B                                 -> pins D7 / D8
+ *
+ * Windows shortcuts shown. On macOS swap LC(...) for LG(...).
+ */
+
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/pointing.h>
+
+/ {
+    behaviors {
+        // Dial -> mouse scroll. Two params: clockwise, anti-clockwise.
+        // TODO: &msc scrolls while "held". If one click scrolls too little or too much,
+        // change tap-ms here, or put "#define ZMK_POINTING_DEFAULT_SCRL_VAL <n>"
+        // above the pointing.h include (the default is 10).
+        rot_scroll: rot_scroll {
+            compatible = "zmk,behavior-sensor-rotate-var";
+            #sensor-binding-cells = <2>;
+            bindings = <&msc>, <&msc>;
+            tap-ms = <60>;
+        };
+
+        // Tap or long-press on one key. Params: HOLD key, TAP key.
+        // Tap: released within 400 ms. Hold: kept down longer than 400 ms.
+        // Note that a tap only fires when you let go of the key.
+        dial_ht: dial_hold_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <400>;
+            bindings = <&kp>, <&kp>;
+        };
+    };
+
+    keymap {
+        compatible = "zmk,keymap";
+
+        // ---------- Layer 1 (index 0): Media controls ----------
+        media {
+            display-name = "Media";
+            bindings = <
+            //  mode switch  button 1     button 2  button 3     dial press (tap / hold)
+            //               previous     play/pause skip        tap: mute microphone
+            //                                                   hold: mute all PC audio
+                &to 1        &kp C_PREV   &kp C_PP  &kp C_NEXT   &dial_ht C_MUTE LG(LS(A))
+            >;
+            // Dial: clockwise = volume up, anti-clockwise = volume down.
+            // TODO: LG(LS(A)) is Win+Shift+A, the PowerToys "Video Conference Mute"
+            // microphone toggle. Windows has no standard mic-mute key. If you prefer the
+            // built-in Win+Alt+K, use LG(LA(K)) instead.
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        // ---------- Layer 2 (index 1): Document / comic reading ----------
+        reading {
+            display-name = "Reading";
+            bindings = <
+            //  mode switch  button 1   button 2   button 3   dial press
+            //               page up    page down  escape     print screen
+                &to 0        &kp PG_UP  &kp PG_DN  &kp ESC    &kp PSCRN
+            >;
+            // Dial: clockwise = scroll down, anti-clockwise = scroll up.
+            // Normal scrolling. Speed: change tap-ms in rot_scroll above.
+            sensor-bindings = <&rot_scroll SCRL_DOWN SCRL_UP>;
+        };
+    };
+};
